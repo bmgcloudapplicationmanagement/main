@@ -82,3 +82,22 @@ disaster recovery have not been implemented.
 
 Managed Instance Groups and load balancing are
 planned, not yet deployed.
+
+## Additional API Workflow Verification
+
+Date: 30 November 2026
+
+The staff repair-management workflow was tested
+successfully through the Nginx reverse proxy.
+
+Verified:
+- PATCH /api/repairs/1 returned HTTP 200
+- Repair status changed from Pending to In Progress
+- GET /api/repairs/1 returned HTTP 200
+- Updated status was retrieved successfully
+- Original customer and repair details remained intact
+
+The backend now supports the tested repair creation,
+retrieval and status-update workflow.
+
+Frontend integration and public HTTPS remain pending.
