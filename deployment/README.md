@@ -30,8 +30,12 @@ bicycle repair tracking system.
 - [x] Configure firewall rules
 - [x] Install Docker and Docker Compose
 - [x] Deploy test application
-- [ ] Deploy frontend and backend
-- [ ] Complete deployment testing
+- [x] Deploy backend API
+- [x] Configure internal Nginx reverse proxy
+- [ ] Deploy frontend
+- [x] Complete backend API and persistence tests
+- [x] Verify Nginx reverse proxy routing
+- [ ] Complete frontend and end-to-end testing
 - [ ] Finalise deployment documentation
 ## Google Cloud Project Configuration
 
@@ -51,3 +55,32 @@ bicycle repair tracking system.
 The successful execution of the hello-world container
 confirmed that the virtual machine supports containerised
 application deployment and can retrieve images from Docker Hub.
+
+
+## Backend and Reverse Proxy Deployment
+
+The backend is maintained in the separate `backend`
+Git branch and checked out alongside this repository.
+
+The infrastructure branch provides:
+
+- Nginx reverse proxy configuration
+- Reusable backend and proxy deployment script
+- Deployment status and verification evidence
+
+See `DEPLOYMENT_STATUS.md` for completed tests.
+
+On a configured VM with the backend checkout and
+its private `.env` file available, run:
+
+```bash
+./deployment/deploy-backend-and-proxy.sh
+```
+
+Run the command above from this repository's root.
+
+The API proxy is accessible locally at:
+
+`http://127.0.0.1:8080/api/health`
+
+Public HTTPS and multi-VM redundancy remain pending.

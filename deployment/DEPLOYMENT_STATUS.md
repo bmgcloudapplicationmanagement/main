@@ -1,0 +1,84 @@
+# Dee Cycles: GCP Deployment Progress
+
+## Date: 30 November 2026
+
+## Infrastructure
+
+- Google Cloud project: dbs-bike-school-project
+- Compute Engine VM: bike-repair-vm
+- Zone: europe-west1-b
+- Operating system: Ubuntu 24.04 LTS
+- Container platform: Docker and Docker Compose
+
+## Backend Deployment
+
+The Flask backend was cloned from the separate
+backend branch and deployed using Docker Compose.
+
+Verified:
+- Docker image built successfully
+- Gunicorn application running
+- Docker container reported healthy
+- API accessible at 127.0.0.1:5000
+- GET /api/health returned HTTP 200
+- POST /api/repairs returned HTTP 201
+- Staff-authenticated GET /api/repairs returned HTTP 200
+- Repair request ID 1 was created successfully
+- SQLite record survived a Docker container restart
+
+## Nginx Reverse Proxy
+
+Nginx was deployed as a separate Docker container.
+
+Configuration:
+- Container name: dee-cycles-proxy
+- Internal host binding: 127.0.0.1:8080
+- Docker network: backend_default
+- Backend target: http://api:5000
+- API route: /api/
+
+Verified:
+- GET /api/health through Nginx returned HTTP 200
+- Response confirmed dee-cycles-backend was healthy
+
+## Deployment Architecture
+
+Current request flow:
+
+Local HTTP client
+    |
+Nginx reverse proxy (127.0.0.1:8080)
+    |
+Docker network (backend_default)
+    |
+Flask API / Gunicorn (port 5000)
+    |
+SQLite persistent Docker volume
+
+## Security
+
+- Backend port 5000 is bound to localhost
+- Proxy port 8080 is bound to localhost
+- Staff API key is stored in a private .env file
+- Secrets and database files must not be committed
+- Public HTTPS access is not yet configured
+
+## Remaining Work
+
+- Deploy and integrate the frontend
+- Configure public HTTPS entry point
+- Complete end-to-end application testing
+- Evaluate shared database requirements
+- Coordinate redundancy and failover implementation
+- Complete deployment documentation and screenshots
+
+## Important Limitations
+
+This is currently a single-VM deployment.
+
+SQLite persistence was verified across a container
+restart, but cross-VM database availability and
+disaster recovery have not been implemented.
+
+Managed Instance Groups and load balancing are
+planned, not yet deployed.
