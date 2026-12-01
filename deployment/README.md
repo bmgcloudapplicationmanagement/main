@@ -84,7 +84,35 @@ The API proxy is accessible locally at:
 `http://127.0.0.1:8080/api/health`
 
 Public HTTPS and multi-VM redundancy remain pending.
+
+## Cloud Storage Backup Configuration
+
 - [x] Configure private Cloud Storage backup bucket
 - [x] Verify VM service account can upload to Cloud Storage
 - [ ] Integrate scheduled database backups
 - [ ] Verify off-site database recovery
+
+## Integrated Frontend and API Preview
+
+- [x] Deploy static frontend to GCP
+- [x] Configure integrated Nginx preview
+- [x] Verify frontend returns HTTP 200
+- [x] Verify API health through integrated Nginx
+- [ ] Verify customer form submissions end to end
+- [ ] Build staff management dashboard
+- [ ] Implement secure staff authentication
+- [ ] Configure public HTTPS
+
+Configuration:
+`deployment/nginx/integrated-preview.conf`
+
+The frontend source is maintained separately in
+the feature/frontend branch.
+
+Local preview URL:
+`http://127.0.0.1:8082/`
+
+API health URL:
+`http://127.0.0.1:8082/api/health`
+
+See DEPLOYMENT_STATUS.md for verification results.

@@ -101,3 +101,37 @@ The backend now supports the tested repair creation,
 retrieval and status-update workflow.
 
 Frontend integration and public HTTPS remain pending.
+
+## Integrated Frontend and Backend Preview
+
+Date: 1 December 2026
+
+The customer-facing frontend was cloned from the
+feature/frontend branch and deployed in an Nginx
+container on the existing Google Cloud VM.
+
+A separate integrated Nginx preview was configured
+to serve the website and proxy API requests.
+
+Verified:
+- Frontend preview on port 8081 returned HTTP 200
+- Integrated website on port 8082 returned HTTP 200
+- GET /api/health through port 8082 returned HTTP 200
+- Flask backend remained healthy
+- Existing backend and proxy containers remained running
+
+Architecture:
+- Website: 127.0.0.1:8082/
+- API: 127.0.0.1:8082/api/
+- Backend: Docker service api, port 5000
+- Persistent database: SQLite Docker volume
+
+The preview is private to the VM.
+
+Pending:
+- Corrected frontend form integration
+- Full customer submission testing through the website
+- Staff management dashboard
+- Secure staff authentication
+- Public HTTPS configuration
+- Redundancy and backup implementation
