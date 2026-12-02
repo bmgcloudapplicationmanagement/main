@@ -9,6 +9,12 @@ def test_health_is_public(client):
     assert result.json["status"] == "healthy"
 
 
+def test_health_matches_documented_json(client):
+    """The README and api_examples/health_expected.json promise this exact body."""
+    result = client.get("/api/health")
+    assert result.json == {"status": "healthy", "service": "dee-cycles-backend"}
+
+
 def test_create_repair_returns_201_and_id(client, example_request):
     result = client.post("/api/repairs", json=example_request)
     assert result.status_code == 201
