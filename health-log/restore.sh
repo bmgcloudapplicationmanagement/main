@@ -25,15 +25,24 @@ cp "$file" "$incoming"
 chmod 644 "$incoming"    
 
 echo "1/3 Backing up the current data first (just in case)"
-"$HERE/backup.sh"
+# backup.sh exit 2 = local safety copy saved but off-site upload failed: still safe to restore.
+# Any other failure means there is no safety copy, so stop.
+rc=0; "$HERE/backup.sh" || rc=$?
+if [ "$rc" -eq 2 ]; then
+    echo "Warning: off-site upload failed, but the local safety copy was saved. Continuing."
+elif [ "$rc" -ne 0 ]; then
+    echo "Safety backup failed - restore cancelled, nothing was changed."; exit 1
+fi
 
 echo "2/3 Restoring $file"
 docker cp "$incoming" "$api:/app/data/restore-copy.db"
 rm -f "$incoming"
 docker exec "$api" python -c "
-import sqlite3
+import sqlite3, sys
 src = sqlite3.connect('/app/data/restore-copy.db')
-assert src.execute('PRAGMA integrity_check').fetchone()[0] == 'ok', 'backup is damaged'
+check = src.execute('PRAGMA integrity_check').fetchone()[0]
+if check != 'ok':
+    sys.exit('backup failed integrity check: ' + check)
 dst = sqlite3.connect('/app/data/repairs.db')
 src.backup(dst)
 print('rows restored:', dst.execute('SELECT COUNT(*) FROM repair_requests').fetchone()[0])
