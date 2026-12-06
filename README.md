@@ -17,7 +17,7 @@ No extra installation is needed: the scripts use only tools the VM already has.
 - `auto-heal.sh` – runs `health-check.sh`; if it fails, restarts the API and Nginx containers, waits 30 seconds, checks again and logs the outcome.
 - `backup.sh` – makes a safe copy of the repair database while the API is running, checks the copy is not damaged, and keeps the newest 7.
 - `restore.sh` – puts a backup back. It backs up the current data first and will not run without `--yes`.
-- `setup-schedule.sh` – one-time setup of the timer (cron): `auto-heal.sh` every 5 minutes and `backup.sh` daily at 02:00 UTC.
+- `schedule.sh` – one-time setup of the timer (cron): `auto-heal.sh` every 5 minutes and `backup.sh` daily at 02:00 UTC.
 
 `auto-heal.sh` and `restore.sh` call `health-check.sh` and `backup.sh` by name, so keep those file names. The scripts find each other through the folder they sit in, so the folder can live anywhere on the VM.
 
@@ -48,7 +48,7 @@ crontab -l
 ## Turn on automatic recovery and backups (Level 2)
 
 ```bash
-sudo ./setup-schedule.sh
+sudo ./schedule.sh
 ```
 
 Expected output: `Installed. Running a first health check now:` followed by `PASS  API direct` and `PASS  API through Nginx`.
@@ -82,7 +82,7 @@ sudo ./restore.sh /opt/dee-backups/repairs-YYYYMMDD-HHMMSS.db --yes
 
 | Path | Created by | Contents |
 | --- | --- | --- |
-| `/etc/cron.d/dee-cycles-basic` | `setup-schedule.sh` | The Level 2 schedule |
+| `/etc/cron.d/dee-cycles-basic` | `schedule.sh` | The Level 2 schedule |
 | `/var/log/dee-health.log` | `auto-heal.sh` | `OK`, `FAILED`, `RECOVERED` and `STILL FAILING` history with times |
 | `/opt/dee-backups/repairs-*.db` | `backup.sh` | Backup copies of the database; the newest 7 are kept |
 | `/var/log/dee-backup.log` | the daily backup job | Backup results and any errors |
@@ -94,8 +94,8 @@ These files stay on the VM. Backups contain customer data, so they must never be
 
 | Setting | Where it is set | Value | Purpose |
 | --- | --- | --- | --- |
-| Check interval | `setup-schedule.sh` | Every 5 minutes | How often `auto-heal.sh` checks the API |
-| Backup time | `setup-schedule.sh` | 02:00 UTC daily | When `backup.sh` runs |
+| Check interval | `schedule.sh` | Every 5 minutes | How often `auto-heal.sh` checks the API |
+| Backup time | `schedule.sh` | 02:00 UTC daily | When `backup.sh` runs |
 | Backups kept | `backup.sh` (`KEEP`) | 7 | Older backups are deleted |
 | API address | `health-check.sh` | `127.0.0.1:5000` | The API container, checked directly |
 | Proxy address | `check.sh`, `health-check.sh` | `127.0.0.1:8080` | The Nginx proxy, the route users take |
