@@ -1,0 +1,13 @@
+sudo docker ps
+curl http://127.0.0.1:8080/api/health
+
+nano ~/check.sh
+chmod +x ~/check.sh
+~/check.sh
+
+sudo docker stop dee-cycles-proxy
+~/check.sh
+sudo docker start dee-cycles-proxy
+~/check.sh
+
+crontab -e
