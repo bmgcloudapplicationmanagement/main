@@ -1,10 +1,8 @@
 # Dee Cycles – Health Checks and Recovery
 
-Shell scripts that monitor the Dee Cycles API, restart it automatically when it stops responding, and keep daily backups of the repair database that can be restored with a single command. They run on the Google Cloud VM `bike-repair-vm` alongside the backend (`backend` branch) and the Nginx reverse proxy (`feature/gcp-deployment` branch).
+Shell scripts to monitor the Dee Cycles API, restart it automatically when it stops responding, and keep daily backups of the repair database that can be restored with a single command. They run on the Google Cloud VM `bike-repair-vm` alongside the backend (`backend` branch) and the Nginx reverse proxy (`feature/gcp-deployment` branch).
 
-This is an academic coursework prototype for B9MG210 Cloud Application Management. Use fictional customer data only.
-
-**Owner:** Eno-obong Edet Iyohokwa (Person 4, backup and recovery)
+**Owner:** Eno-obong Edet Iyohokwa 
 
 ## Status
 
