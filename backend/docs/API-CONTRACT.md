@@ -1,7 +1,5 @@
 # Dee Cycles backend: API contract
 
-Verified on 7 December 2026 by running the code in `dee-cycles-fixed.zip` (29 tests pass). If code has changed since, re-check before relying on this.
-
 All bodies are JSON (`Content-Type: application/json`). Field names are `snake_case`. `service_type` and `status` values are **case-sensitive**. Maximum request body is 64 KB (HTTP 413 above that). All JSON responses carry `Cache-Control: no-store`.
 
 ## Endpoints (5, no others exist)
