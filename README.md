@@ -1,155 +1,132 @@
-# Dee Cycles – Health Checks and Recovery
+# Dee Cycles – Backend
 
-Shell scripts to monitor the Dee Cycles API, restart it automatically when it stops responding, and keep daily backups of the repair database that can be restored with a single command. They run on the Google Cloud VM `bike-repair-vm` alongside the backend (`backend` branch) and the Nginx reverse proxy (`feature/gcp-deployment` branch).
-
-
-## Status
-
-| Level | Scope | State |
-| --- | --- | --- |
-| 1 | Manual and scheduled health check (`check.sh`) | Implemented; logic tested locally |
-| 2 | Automatic restart, daily backup and guarded restore | Implemented; logic tested locally |
-| VM verification | Failure and restore tests on `bike-repair-vm` | Planned for the deployment demonstration |
-
-## How it works
-
-```
-cron (every 5 min) ──> auto-heal.sh ──> health-check.sh ──┬─> API directly      127.0.0.1:5000/api/health
-                                                          └─> API through Nginx 127.0.0.1:8080/api/health
-                         │
-                         └─ on failure: restart API + Nginx containers, re-check, log the outcome
-
-cron (daily 02:00 UTC) ──> backup.sh ──> /opt/dee-backups/repairs-<timestamp>.db  (newest 7 kept)
-```
-
-Checking through Nginx as well as directly shows which layer has failed: if the proxy stops, the API can still report itself healthy while users receive an error.
+Python Flask API with SQLite for bicycle repair requests, run in a Docker container. This is an academic coursework prototype: use fictional customer data only.
 
 ## Requirements
 
-- The backend and Nginx proxy running on the VM (see the `backend` and `feature/gcp-deployment` branches)
-- SSH access to the VM with `sudo`
-- Bash, `curl` and Docker, which are already installed on the VM
+- Docker Desktop, running
+- PowerShell (Windows)
 
-No additional software is required.
+No Python installation is needed: the container includes everything.
 
 ## Project files
 
-All scripts are in the `health-log/` folder.
+- `Dockerfile` – Linux container (Python 3.12) running the API with Gunicorn on port 5000, as a non-root user.
+- `compose.yaml` – API container with the persistent named volume `dee_cycles_sqlite`.
+- `.env.example` – template for the private staff key; copy to `.env`.
+- `api_examples/` – request JSON files and the expected health response.
+- `dee_cycles_api/`, `run.py`, `requirements.txt` – the Flask backend that is built into the image.
+- `scripts/inspect_database.py` – prints the 20 newest repair rows from a copy of the SQLite database (see "Inspect the database").
+- `.github/workflows/ci.yml` – automatic checks on GitHub (see "Automated check" below).
 
-- `check.sh` – Level 1. Requests the health endpoint through Nginx and prints `HEALTHY` or `NOT HEALTHY` with a timestamp.
-- `health-check.sh` – checks the API directly (port 5000) and through Nginx (port 8080), reporting `PASS` or `FAIL` for each. Exit code 0 means all checks passed; 1 means at least one failed.
-- `auto-heal.sh` – runs `health-check.sh`; on failure, restarts the API and Nginx containers, waits 30 seconds, re-checks and logs the outcome.
-- `backup.sh` – takes a consistent copy of the repair database while the API is running, verifies its integrity and retains the newest 7 copies.
-- `restore.sh` – restores a chosen backup. It first backs up the current data and requires `--yes` to proceed.
-- `schedule.sh` – one-time setup of the cron schedule: `auto-heal.sh` every 5 minutes and `backup.sh` daily at 02:00 UTC.
+## Start the API
 
-`auto-heal.sh` and `restore.sh` call `health-check.sh` and `backup.sh` by name, so these file names must not change. The scripts locate each other through their own folder, so `health-log/` can be placed anywhere on the VM.
-
-## Installation
-
-```bash
-git clone --branch redundancy https://github.com/bmgcloudapplicationmanagement/main.git ~/redundancy
-cd ~/redundancy/health-log
-chmod +x *.sh
+```powershell
+Copy-Item .env.example .env
+notepad .env
+# Set STAFF_API_KEY to your own long random secret; save.
+# If you set STAFF_API_KEY earlier in this terminal, clear it so .env is used:
+Remove-Item Env:STAFF_API_KEY -ErrorAction SilentlyContinue
+docker compose up --build -d
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:5000/api/health
 ```
 
-## Level 1: health check
+Expected health JSON: `{"status":"healthy","service":"dee-cycles-backend"}`.
+The Dockerfile contains a container health check; `docker compose ps` should report `healthy` after startup (allow up to about 40 seconds).
 
-```bash
-./check.sh
+If port 5000 is already in use, stop whatever is using it first.
+
+## Create a repair and verify it survives container replacement
+
+```powershell
+$created = Invoke-RestMethod -Method POST `
+  -Uri http://127.0.0.1:5000/api/repairs `
+  -ContentType 'application/json' `
+  -InFile .\api_examples\create_repair.json
+$created
+$id = $created.id
+
+# Enter the STAFF_API_KEY value you saved in .env; do not put it in frontend code.
+$headers = @{ 'X-Staff-Key' = '<your-actual-secret>' }
+Invoke-RestMethod -Method GET -Headers $headers `
+  -Uri "http://127.0.0.1:5000/api/repairs/$id"
+
+Invoke-RestMethod -Method PATCH -Headers $headers `
+  -Uri "http://127.0.0.1:5000/api/repairs/$id" `
+  -ContentType 'application/json' `
+  -InFile .\api_examples\update_status.json
+
+docker compose up -d --force-recreate
+docker compose ps
+# Wait until the API reports healthy before the next request.
+Invoke-RestMethod -Method GET -Headers $headers `
+  -Uri "http://127.0.0.1:5000/api/repairs/$id"
 ```
 
-Expected output: `2026-12-07 10:15:02 HEALTHY`. `NOT HEALTHY` means the API did not respond through Nginx within 5 seconds.
+The final GET should return the same ID with `status` = `In Progress`.
+The file `/app/data/repairs.db` is stored on the Docker named volume, not in the replaceable container.
 
-To run the check every 5 minutes and record the results in `~/health.log`:
+## Inspect the database (optional)
 
-```bash
-(crontab -l 2>/dev/null; echo "*/5 * * * * $HOME/redundancy/health-log/check.sh >> $HOME/health.log 2>&1") | crontab -
-crontab -l
+The database file lives inside the Docker volume, so copy it out of the running container first, then read it with the script. This needs Python 3.12+ on your computer; the script uses only the standard library, so no `pip install` is required.
+
+```powershell
+New-Item -ItemType Directory -Force data | Out-Null
+docker compose cp api:/app/data/repairs.db .\data\repairs.db
+python scripts/inspect_database.py
 ```
 
-## Level 2: automatic recovery and backups
+The script reads `data/repairs.db` by default (override with `$env:DATABASE_PATH`) and prints `id, customer_name, bicycle_type, service_type, status, created_at` for the 20 newest requests. The copy is a snapshot: repeat the `docker compose cp` command to refresh it. The `data/` folder is ignored by Git, so the copy is not committed. Use fictional data only and do not publish the output.
 
-```bash
-sudo ./schedule.sh
+## Stop, restart and logs
+
+```powershell
+docker compose logs api        # view the API log
+docker compose stop            # stop; data is kept
+docker compose start           # start again
+docker compose down            # remove the container; data is kept in the volume
 ```
 
-Expected output: `Installed. Running a first health check now:`, followed by `PASS  API direct` and `PASS  API through Nginx`.
+**Do not run `docker compose down -v`: this deletes the named SQLite volume and all saved requests.**
 
-From this point `auto-heal.sh` runs every 5 minutes and `backup.sh` runs daily at 02:00 UTC. Level 2 supersedes the Level 1 schedule, which can then be removed with `crontab -e`.
+## Environment variables
 
-### Verify self-healing
-
-```bash
-sudo docker stop dee-cycles-proxy
-# wait up to 5 minutes for the next scheduled check
-sudo tail /var/log/dee-health.log
-```
-
-The log should record `FAILED` (naming `API through Nginx`), then `Restarting API and Nginx containers`, then `RECOVERED after restart`. `STILL FAILING after restart` indicates a fault that requires manual investigation.
-
-### Back up and restore
-
-```bash
-sudo ./backup.sh                 # take a backup now
-sudo ./restore.sh                # list backups, newest first
-sudo ./restore.sh /opt/dee-backups/repairs-YYYYMMDD-HHMMSS.db --yes
-```
-
-`backup.sh` reports `rows backed up: N` and the saved file path. `restore.sh` takes a safety backup, restores the selected file, reports `rows restored: N` and runs a health check.
-
-> **Warning:** a restore replaces all current repair requests with the contents of the backup. Requests created after that backup are lost, except in the safety copy taken immediately before the restore.
-
-## Files created on the VM
-
-| Path | Created by | Contents |
-| --- | --- | --- |
-| `/etc/cron.d/dee-cycles-basic` | `schedule.sh` | Level 2 schedule |
-| `/var/log/dee-health.log` | `auto-heal.sh` | `OK`, `FAILED`, `RECOVERED` and `STILL FAILING` entries with timestamps |
-| `/opt/dee-backups/repairs-*.db` | `backup.sh` | Database backups (newest 7 retained) |
-| `/var/log/dee-backup.log` | daily backup job | Backup results and errors |
-| `~/health.log` | Level 1 cron entry | `HEALTHY` / `NOT HEALTHY` history |
-
-These files remain on the VM. Backups contain customer data and must never be committed to GitHub; `.db` files are already excluded by the backend's `.gitignore`.
-
-## Configuration
-
-| Setting | Location | Value | Purpose |
+| Variable | Where it is set | Value | Purpose |
 | --- | --- | --- | --- |
-| Check interval | `schedule.sh` | Every 5 minutes | Frequency of `auto-heal.sh` |
-| Backup time | `schedule.sh` | 02:00 UTC daily | When `backup.sh` runs |
-| Backups retained | `backup.sh` (`KEEP`) | 7 | Older backups are deleted |
-| API address | `health-check.sh` | `127.0.0.1:5000` | API container, checked directly |
-| Proxy address | `check.sh`, `health-check.sh` | `127.0.0.1:8080` | Nginx proxy, the route users take |
-| Proxy container | `auto-heal.sh` | `dee-cycles-proxy` | Restarted when a check fails |
-| API container | `auto-heal.sh`, `backup.sh`, `restore.sh` | Compose project `backend`, service `api` | Located by its Docker labels |
+| `STAFF_API_KEY` | Your private `.env` file | Your own long random secret | Required for the GET and PATCH repair routes (header `X-Staff-Key`). Compose refuses to start if it is missing. |
+| `DATABASE_PATH` | `compose.yaml` and `Dockerfile` | `/app/data/repairs.db` | SQLite location inside the mounted volume. |
+| `PORT` | `compose.yaml` and `Dockerfile` | `5000` | Port the API listens on in the container. |
 
-Update these files if ports or container names change on the VM.
+Only `STAFF_API_KEY` needs to be set in `.env`; the other two are fixed by the Docker files. The `.env` file must not be committed to GitHub. Do not use `secret123` or any demo key for deployment.
 
-## Recovery objectives
+## API endpoints and JSON
 
-| Objective | Target | Basis |
-| --- | --- | --- |
-| Recovery time (RTO) | 15 minutes | Failure detected within 5 minutes; container restart completes in under a minute |
-| Recovery point (RPO) | 24 hours | Backups run once a day |
+| Method | Endpoint | Purpose | Request body | Staff key |
+| --- | --- | --- | --- | --- |
+| GET | `/api/health` | Check server health | None | No |
+| POST | `/api/repairs` | Create a repair request | `api_examples/create_repair.json` | No |
+| GET | `/api/repairs` | List requests | None | Yes |
+| GET | `/api/repairs/{id}` | Get one request | None | Yes |
+| PATCH | `/api/repairs/{id}` | Update status | `api_examples/update_status.json` | Yes |
 
-## Testing
+Staff-only requests require the header `X-Staff-Key` with the configured key.
 
-| Test | Result |
-| --- | --- |
-| `check.sh` against a simulated health endpoint (local machine): `HEALTHY` when available, `NOT HEALTHY` when stopped | Passed |
-| Backup and restore logic on a test SQLite database: a record added after the backup was absent after restore | Passed |
-| Shell syntax check of all scripts | Passed |
-| `bike-repair-vm`: stop the proxy and confirm `FAILED` then `RECOVERED` in the log | Planned (deployment demonstration; requires VM access) |
-| `bike-repair-vm`: back up, add a test record, restore and confirm the record is removed | Planned (deployment demonstration; requires VM access) |
+- POST fields: `customer_name`, `email`, `bicycle_type`, `service_type`, `description`.
+- Accepted service types: `Basic`, `Standard`, `Deluxe`, `Other`.
+- Accepted status values: `Pending`, `In Progress`, `Completed`.
+- `POST` returns HTTP 201 with `id`, `message`, `status`, and `created_at`.
+- `GET /api/repairs/{id}` returns all stored fields; `GET /api/repairs` returns an array.
+- `PATCH` returns `id`, `message`, `status`. Invalid JSON or values return HTTP 400.
 
-## Limitations and next steps
+## Automated check (GitHub Actions)
 
-| Limitation | Recommended next step |
-| --- | --- |
-| Single VM: a VM failure is neither detected nor recovered | Several VMs across zones behind a load balancer, with a shared database |
-| Backups are stored on the same disk as the data | Copy backups to Cloud Storage and enable scheduled disk snapshots |
-| `/api/health` confirms the API is running, not that the database is usable | A readiness endpoint in the backend that queries the database |
-| No one is notified of an outage | Cloud Monitoring uptime check with email alerts |
+On every push, `.github/workflows/ci.yml` runs the tests, builds the Docker image, starts the container, checks `/api/health`, creates and reads back a repair request, then replaces the container and confirms the data is still there. A green tick on GitHub means all of these passed. The tests are not inside the image, so they run only in this automated check.
 
-Docker's restart policy restarts containers that crash but not those that hang; `auto-heal.sh` covers that case. Do not commit backups, logs or the backend `.env` file to GitHub.
+## Notes and limitations
+
+- Do not commit the database, `.env` file or secret keys to GitHub.
+- The container uses **Gunicorn** (`run:app`), not Flask's development server.
+- The port is published on `127.0.0.1` only, so the API is reachable from the machine running Docker. Put a reverse proxy with HTTPS in front before exposing it publicly.
+- The SQLite volume supports single-VM coursework persistence but is not a backup or a production multi-node database.
+- Protect private endpoints behind proper authentication and HTTPS before any public production use.
