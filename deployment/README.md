@@ -84,3 +84,7 @@ The API proxy is accessible locally at:
 `http://127.0.0.1:8080/api/health`
 
 Public HTTPS and multi-VM redundancy remain pending.
+- [x] Configure private Cloud Storage backup bucket
+- [x] Verify VM service account can upload to Cloud Storage
+- [ ] Integrate scheduled database backups
+- [ ] Verify off-site database recovery
