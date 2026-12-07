@@ -89,8 +89,8 @@ Public HTTPS and multi-VM redundancy remain pending.
 
 - [x] Configure private Cloud Storage backup bucket
 - [x] Verify VM service account can upload to Cloud Storage
-- [ ] Integrate scheduled database backups
-- [ ] Verify off-site database recovery
+- [x] Integrate scheduled database backups
+- [x] Verify off-site database recovery
 
 ## Integrated Frontend and API Preview
 

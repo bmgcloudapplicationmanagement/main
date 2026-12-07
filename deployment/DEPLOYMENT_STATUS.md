@@ -135,3 +135,111 @@ Pending:
 - Secure staff authentication
 - Public HTTPS configuration
 - Redundancy and backup implementation
+
+---
+
+## Cloud Backup and Recovery Integration - 7 December 2026
+
+### Cloud Storage Infrastructure
+
+- Private bucket: dbs-bike-school-project-backups
+- Region: europe-west1
+- VM: bike-repair-vm
+- Service account: dee-cycles-vm-backup
+- Bucket access: Storage Object Creator and Object Viewer
+- 30-day object lifecycle deletion rule verified
+- Soft Delete enabled
+- VM uploads authenticated without service account keys
+
+### Backup Testing
+
+Normal backup:
+- Date: 7 December 2026
+- Started: 12:44:10 UTC
+- Completed: 12:44:17 UTC
+- Records backed up: 1
+- Exit code: 0
+- Off-site upload: Successful
+
+Verified object:
+gs://dbs-bike-school-project-backups/bike-repair-vm/repairs-20261207-124410.db
+
+Simulated upload failure:
+- Started: 12:46:55 UTC
+- Invalid bucket returned HTTP 404
+- Local backup preserved
+- Exit code: 2
+- Result: Passed
+
+### Automated Health Monitoring
+
+- Cron service active and enabled
+- Health monitoring scheduled every five minutes
+- Database backups scheduled daily at 02:00 UTC
+- First unattended backup execution still pending
+
+Verified automatic health checks:
+- 14:50:01 UTC - OK
+- 14:55:01 UTC - OK
+- 15:00:01 UTC - OK
+- 15:05:01 UTC - OK
+
+### Automatic Nginx Recovery
+
+Controlled proxy failure test:
+
+- Proxy stop initiated: 15:11:16 UTC
+- Failure detected: 15:15:02 UTC
+- Automatic restart initiated: 15:15:02 UTC
+- Recovery confirmed: 15:15:08 UTC
+- Independent health check passed: 15:15:57 UTC
+
+Measured recovery time: approximately 3 minutes 52 seconds.
+
+The backend remained healthy during the test.
+Only the failed Nginx proxy needed restarting.
+
+The recovery time was below the project's 15-minute
+objective for this simulated proxy outage.
+
+This does not demonstrate recovery from an entire
+VM or cloud-region failure.
+
+### SQLite Restoration Testing
+
+Local backup restoration:
+- Isolated Docker test: Passed
+- SQLite integrity: OK
+- Records restored: 1
+- Live database unaffected
+
+Cloud Storage backup restoration:
+- Backup downloaded successfully
+- Isolated Docker test: Passed
+- SQLite integrity: OK
+- Records restored: 1
+- Live database unaffected
+
+After testing, all three application containers
+remained running and both API health checks passed.
+
+### Remaining Work
+
+- [x] Configure private Cloud Storage backup bucket
+- [x] Verify service account upload and download access
+- [x] Verify 30-day lifecycle rule
+- [x] Verify manual SQLite backup and upload
+- [x] Verify upload failure handling
+- [x] Install automatic backup and monitoring schedule
+- [x] Verify unattended health checks
+- [x] Test automatic proxy recovery
+- [x] Test isolated local database restore
+- [x] Test isolated Cloud Storage database restore
+- [ ] Verify first unattended 02:00 UTC backup
+- [ ] Complete final customer frontend integration tests
+- [ ] Complete staff dashboard and authentication
+
+Person 3 owns the GCP infrastructure and deployment.
+Person 4 owns the redundancy scripts and recovery automation.
+These results document their integration on the deployed VM.
+
