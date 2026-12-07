@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Daily backup of the repair database.
 #   1. Safe copy with SQLite's online backup API (consistent while the API is running)
 #   2. Integrity check of the copy
