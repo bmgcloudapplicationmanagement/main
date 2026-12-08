@@ -88,14 +88,20 @@ Unknown fields (for example `status`, `id`) are ignored. A new request is always
 - **Never put `X-Staff-Key` or any secret in frontend JavaScript or HTML.** Anything shipped to the browser is public.
 - The public customer form uses only `POST /api/repairs`.
 
-## Staff authentication: PROPOSAL (not implemented yet)
+## Staff authentication: staff gateway
+The backend API does not log staff in. Staff authentication is handled by a separate Flask **staff gateway** (`staff-gateway/` on the `feature/gcp-deployment` branch, owned by Person 3). The API, its endpoints, formats and schema are unchanged.
 
-Today staff routes use a shared secret in the `X-Staff-Key` header. That is fine for scripts and tests, but unsuitable for a dashboard in the browser. Proposed approach, for the group to agree:
+How it works:
 
-1. **Staff log in; the server issues a session cookie.** `POST /api/staff/login` with `{"password": "..."}` checks the password against a hashed value in a server environment variable. On success the server sets a signed session cookie that is `HttpOnly` (JavaScript cannot read it), `SameSite=Strict` and `Secure` when served over HTTPS. `POST /api/staff/logout` clears it. `GET /api/staff/session` returns `{"authenticated": true|false}` so the dashboard knows whether to show the login form.
-2. **`GET`/`PATCH /api/repairs` accept the session cookie.** `X-Staff-Key` stays for scripts, tests and the CI check, and is never used by the browser. The JSON endpoints and their formats above do not change.
-3. **Same origin through nginx**, so the browser sends the cookie automatically and CORS is not needed.
-4. **Protections:** `PATCH` already requires a JSON body, which blocks simple cross-site form posts; `SameSite=Strict` adds to that. Add a small limit on failed logins.
-5. **HTTPS is required for real use.** Over plain HTTP a password and cookie travel in clear text, and the `Secure` flag would stop the cookie being sent. The coursework VM is HTTP only, so state that limitation in the report and describe TLS (a certificate on the proxy or a load balancer) as the production step.
+1. Staff open `/staff/` and log in at `/staff/login` with a password. The gateway checks it against a hashed value (`STAFF_PASSWORD_HASH`) and sets a session cookie.
+2. The cookie is `HttpOnly` (JavaScript cannot read it) and `SameSite=Lax`, and is signed with `SESSION_SECRET`. The `Secure` flag is controlled by `COOKIE_SECURE`.
+3. The dashboard calls only the gateway: `GET /staff-api/session`, `POST /staff-api/logout`, `GET /staff-api/repairs`, `GET /staff-api/repairs/<id>` and `PATCH /staff-api/repairs/<id>`. Requests that change data must carry the CSRF token (header `X-CSRF-Token`) returned by the session endpoint.
+4. For each authenticated request the gateway calls this API over the internal Docker network and adds `X-Staff-Key` itself (`BACKEND_STAFF_KEY`, which must equal the API's `STAFF_API_KEY`). The key never reaches the browser.
+5. The gateway allows only a status update on `PATCH`, which matches this API's own rule.
 
-Fallback if time is short: nginx basic authentication on the staff routes, with nginx adding the staff key to proxied requests so it never reaches the browser. No backend code change, but weaker (no logout, browser password prompt).
+Rules that follow from this:
+
+- The browser never holds `X-Staff-Key`, the password hash or any secret.
+- The public website uses only `POST /api/repairs`. Staff pages use only `/staff/` and `/staff-api/`.
+- The API container must not be reachable from outside the VM except through the reverse proxy. `STAFF_API_KEY` and `BACKEND_STAFF_KEY` are set in private `.env` files and never committed.
+- Limitation: the coursework VM serves plain HTTP, so `COOKIE_SECURE` must be `false` for the demo, and the password and cookie travel unencrypted. State this in the report and describe TLS (a certificate on the proxy or a load balancer) as the production step.
