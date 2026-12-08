@@ -1,0 +1,234 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #172d35;
+  background: #f3f6f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: #123b45;
+  color: white;
+  padding: 22px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.topbar p {
+  margin: 6px 0 0;
+  color: #c9dde0;
+}
+
+.staff-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.container {
+  width: min(1200px, 92%);
+  margin: 35px auto;
+}
+
+.page-heading h2 {
+  margin-bottom: 5px;
+}
+
+.page-heading p {
+  color: #667780;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.stat-card,
+.repairs-panel,
+.details-panel {
+  background: white;
+  border: 1px solid #e1e9ec;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.03);
+}
+
+.stat-card h3 {
+  color: #617680;
+  font-size: 14px;
+  font-weight: normal;
+  margin: 0 0 12px;
+}
+
+.stat-card strong {
+  font-size: 32px;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  gap: 10px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+
+input,
+select {
+  border: 1px solid #cbd6da;
+  background: white;
+}
+
+button {
+  border: 0;
+  background: #157083;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #105869;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#message {
+  color: #617680;
+  font-size: 14px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 700px;
+}
+
+th,
+td {
+  border-bottom: 1px solid #edf1f2;
+  padding: 15px 12px;
+  text-align: left;
+}
+
+th {
+  color: #617680;
+  font-size: 13px;
+  background: #f9fbfb;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status-pending {
+  background: #fff3d4;
+  color: #8d5c00;
+}
+
+.status-in-progress {
+  background: #dceeff;
+  color: #174e8a;
+}
+
+.status-completed {
+  background: #d9f4e3;
+  color: #17653a;
+}
+
+.details-panel {
+  margin-top: 24px;
+}
+
+.details-panel label {
+  display: block;
+  margin: 18px 0 8px;
+}
+
+#repairInformation {
+  line-height: 1.8;
+}
+
+#saveStatusBtn {
+  margin-left: 10px;
+}
+
+footer {
+  text-align: center;
+  padding: 28px;
+  color: #789099;
+}
+
+@media (max-width: 800px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .panel-heading,
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .filters {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .filters input,
+  .filters select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    padding: 16px;
+  }
+}
