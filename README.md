@@ -9,6 +9,8 @@ Python Flask API with SQLite for bicycle repair requests, run in a Docker contai
 
 No Python installation is needed: the container includes everything.
 
+All commands in this README are run from the `backend/` folder of the repository.
+
 ## Project files
 
 - `Dockerfile` – Linux container (Python 3.12) running the API with Gunicorn on port 5000, as a non-root user.
@@ -22,6 +24,7 @@ No Python installation is needed: the container includes everything.
 ## Start the API
 
 ```powershell
+cd backend
 Copy-Item .env.example .env
 notepad .env
 # Set STAFF_API_KEY to your own long random secret; save.
