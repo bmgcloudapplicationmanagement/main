@@ -232,3 +232,17 @@ footer {
     padding: 16px;
   }
 }
+
+/* Staff logout button */
+.logout-btn {
+  background: #ffffff;
+  color: #123b45;
+  border: 1px solid #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.logout-btn:hover {
+  background: #e2eff1;
+  color: #123b45;
+}
