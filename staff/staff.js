@@ -5,6 +5,31 @@ const STATUSES = ["Pending", "In Progress", "Completed"];
 
 let repairs = [];
 let selectedRepairId = null;
+let csrfToken = null;
+
+async function initialiseSession() {
+  const response = await fetch("/staff-api/session", {
+    credentials: "same-origin"
+  });
+
+  if (response.status === 401) {
+    window.location.href = "/staff/login";
+    return;
+  }
+
+  if (!response.ok) {
+    throw new Error("Unable to verify staff session.");
+  }
+
+  const data = await response.json();
+  csrfToken = data.csrf_token;
+
+  if (!csrfToken) {
+    throw new Error("Missing session security token.");
+  }
+
+  await loadRepairs();
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -184,7 +209,10 @@ async function saveStatus() {
   try {
     await apiRequest(`${API_BASE}/${selectedRepairId}`, {
       method: "PATCH",
-      headers: {"Content-Type": "application/json"},
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken
+      },
       body: JSON.stringify({status})
     });
 
@@ -206,3 +234,7 @@ $("saveStatusBtn").addEventListener("click", saveStatus);
 setMessage(
   "Dashboard interface ready. Secure staff gateway connection pending."
 );
+
+initialiseSession().catch(error => {
+  setMessage(error.message);
+});
