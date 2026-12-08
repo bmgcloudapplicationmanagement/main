@@ -226,13 +226,43 @@ async function saveStatus() {
   }
 }
 
+async function logoutStaff() {
+  const button = $("logoutBtn");
+  button.disabled = true;
+
+  try {
+    const response = await fetch("/staff-api/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "X-CSRF-Token": csrfToken
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Logout failed. Please try again.");
+    }
+
+    csrfToken = null;
+    repairs = [];
+    selectedRepairId = null;
+
+    window.location.replace("/staff/login");
+  } catch (error) {
+    setMessage(error.message);
+    button.disabled = false;
+  }
+}
+
+$("logoutBtn").addEventListener("click", logoutStaff);
+
 $("refreshBtn").addEventListener("click", loadRepairs);
 $("searchInput").addEventListener("input", renderRepairs);
 $("statusFilter").addEventListener("change", renderRepairs);
 $("saveStatusBtn").addEventListener("click", saveStatus);
 
 setMessage(
-  "Dashboard interface ready. Secure staff gateway connection pending."
+  "Verifying staff session..."
 );
 
 initialiseSession().catch(error => {
