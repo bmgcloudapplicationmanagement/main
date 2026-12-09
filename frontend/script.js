@@ -99,6 +99,23 @@
     });
   }
 
+  function applyApprovedBranding() {
+    document.title = 'Dee Cycles | Bicycle Repair in Dublin';
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.content = 'Dee Cycles bicycle repair services in Dublin.';
+    }
+    document.querySelectorAll('.brand').forEach((brand) => {
+      const mark = brand.querySelector('.brand-mark');
+      brand.textContent = '';
+      if (mark) brand.appendChild(mark);
+      brand.append('Dee Cycles');
+    });
+    document.querySelectorAll('p').forEach((paragraph) => {
+      paragraph.textContent = paragraph.textContent.replace(/B Cycles/g, 'Dee Cycles');
+    });
+  }
+
   function neutraliseUnconfirmedServiceDescriptions() {
     const descriptions = {
       Basic: 'A repair service category selected by the customer.',
@@ -218,6 +235,7 @@
   });
 
   addImageFallbacks();
+  applyApprovedBranding();
   neutraliseUnconfirmedServiceDescriptions();
 
   const revealItems = document.querySelectorAll(
