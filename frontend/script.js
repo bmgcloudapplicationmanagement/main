@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const API_ENDPOINT = window.B_CYCLES_API_ENDPOINT || '/api/repairs';
+  const API_ENDPOINT = window.DEE_CYCLES_API_ENDPOINT || '/api/repairs';
   const REQUEST_TIMEOUT_MS = 10000;
   const serviceValues = ['Basic', 'Standard', 'Deluxe', 'Other'];
   const fieldRules = {
@@ -110,9 +110,6 @@
       brand.textContent = '';
       if (mark) brand.appendChild(mark);
       brand.append('Dee Cycles');
-    });
-    document.querySelectorAll('p').forEach((paragraph) => {
-      paragraph.textContent = paragraph.textContent.replace(/B Cycles/g, 'Dee Cycles');
     });
   }
 
