@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Staff Dashboard | Dee Cycles</title>
+
+  <link rel="stylesheet" href="staff.css">
+  <script src="staff.js" defer></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Dee Cycles</h1>
+      <p>Repair Management Dashboard</p>
+    </div>
+
+    <div class="staff-info">
+      <span>Staff Portal</span>
+      <button id="refreshBtn" type="button">
+        Refresh
+      </button>
+    </div>
+      <button id="logoutBtn" type="button" class="logout-btn">
+      Log Out
+    </button>
+  </header>
+
+  <main class="container">
+
+    <section class="page-heading">
+      <h2>Repair Overview</h2>
+      <p>Monitor and manage customer bicycle repairs.</p>
+    </section>
+
+    <section class="stats">
+      <article class="stat-card">
+        <h3>Total Repairs</h3>
+        <strong id="totalCount">0</strong>
+      </article>
+
+      <article class="stat-card">
+        <h3>Pending</h3>
+        <strong id="pendingCount">0</strong>
+      </article>
+
+      <article class="stat-card">
+        <h3>In Progress</h3>
+        <strong id="progressCount">0</strong>
+      </article>
+
+      <article class="stat-card">
+        <h3>Completed</h3>
+        <strong id="completedCount">0</strong>
+      </article>
+    </section>
+
+    <section class="repairs-panel">
+
+      <div class="panel-heading">
+        <h2>Repair Requests</h2>
+
+        <div class="filters">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search repairs"
+            aria-label="Search repairs">
+
+          <select id="statusFilter"
+                  aria-label="Filter by status">
+            <option value="All">All statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="message" role="status" aria-live="polite">
+        Waiting for staff connection.
+      </p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Repair ID</th>
+              <th>Customer</th>
+              <th>Bicycle</th>
+              <th>Service</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody id="repairsTable">
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section id="repairDetails" class="details-panel" hidden>
+      <h2>Repair Details</h2>
+
+      <div id="repairInformation"></div>
+
+      <label for="repairStatus">
+        Update repair status
+      </label>
+
+      <select id="repairStatus">
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+      </select>
+
+      <button id="saveStatusBtn" type="button">
+        Save Changes
+      </button>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Dee Cycles | Staff Repair Management</p>
+  </footer>
+</body>
+</html>

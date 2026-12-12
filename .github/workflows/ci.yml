@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
+
+      - name: Build Docker image
+        run: docker build -t dee-cycles-api .
+
+      - name: Start container and check /api/health
+        run: |
+          docker run -d --name dee-api -p 5000:5000 \
+            -e STAFF_API_KEY=ci-test-key -v dee_ci_data:/app/data dee-cycles-api
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/api/health; then exit 0; fi
+            sleep 1
+          done
+          echo "API did not become healthy"
+          docker logs dee-api
+          exit 1
+
+      - name: Create and read back a repair request
+        run: |
+          curl -fsS -X POST http://127.0.0.1:5000/api/repairs \
+            -H "Content-Type: application/json" \
+            -d '{"customer_name":"CI Test","email":"ci@example.com","bicycle_type":"Road Bike","service_type":"Basic","description":"CI smoke test"}'
+          curl -fsS http://127.0.0.1:5000/api/repairs -H "X-Staff-Key: ci-test-key"
+
+      - name: Replace container and check the data persists
+        run: |
+          docker rm -f dee-api
+          docker run -d --name dee-api -p 5000:5000 \
+            -e STAFF_API_KEY=ci-test-key -v dee_ci_data:/app/data dee-cycles-api
+          healthy=no
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/api/health; then healthy=yes; break; fi
+            sleep 1
+          done
+          if [ "$healthy" != "yes" ]; then
+            echo "New container did not become healthy"
+            docker logs dee-api
+            exit 1
+          fi
+          if curl -fsS http://127.0.0.1:5000/api/repairs/1 -H "X-Staff-Key: ci-test-key" | grep -q "CI Test"; then
+            echo "Persistence confirmed: request 1 survived the container being replaced"
+          else
+            echo "Data was lost when the container was replaced"
+            docker logs dee-api
+            exit 1
+          fi
+
+      - name: Show logs and clean up
+        if: always()
+        run: |
+          docker logs dee-api || true
+          docker rm -f dee-api || true
