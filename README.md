@@ -1,14 +1,30 @@
-# Dee Cycles Frontend
+# Dee Cycles: Project README
+
+Bicycle repair request system built for Cloud Application Management. This is an academic coursework prototype; use fictional customer data only.
+
+## Contents
+
+1. [Frontend (customer website)](#frontend)
+2. [Backend (Flask API and database)](#backend)
+3. [Google Cloud deployment](#deployment)
+4. [Staff dashboard](#staff-dashboard)
+5. [Staff authentication gateway](#staff-gateway)
+6. [Health checks, monitoring and backup](#monitoring)
+
+---
+
+<a id="frontend"></a>
+## Dee Cycles Frontend
 
 The `frontend` directory contains the customer-facing Dee Cycles bicycle repair website.
 
-## Files
+### Files
 
 - `index.html` - Page structure, navigation, service information and repair request form.
 - `style.css` - Forest-green and ivory visual design, responsive layout and accessibility styles.
 - `script.js` - Form validation, mobile navigation, image fallbacks and Flask API submission logic.
 
-## Running the frontend
+### Running the frontend
 
 The frontend is static and can be served by any web server. From the project root, it can be previewed with a local static server, for example:
 
@@ -18,7 +34,7 @@ python -m http.server 8000 --directory frontend
 
 Open `http://localhost:8000` in a browser. The repair form requires the Flask backend to be running at the same origin or to be provided through the deployment reverse proxy.
 
-## Backend integration
+### Backend integration
 
 The form sends a `POST` request to:
 
@@ -47,7 +63,7 @@ Accepted service values are:
 
 The frontend expects a successful repair creation response to use HTTP `201` and to include a repair `id`. The returned reference number is shown to the customer. The frontend also handles validation errors, network failures, timeouts, unsuccessful HTTP responses and invalid JSON responses.
 
-## Frontend behaviour
+### Frontend behaviour
 
 - Required fields are validated on input and blur.
 - Validation errors remain visible until the relevant field becomes valid.
@@ -58,7 +74,7 @@ The frontend expects a successful repair creation response to use HTTP `201` and
 - Failed external images use fallback handling.
 - Form controls and navigation support keyboard use and accessible feedback.
 
-## Testing checklist
+### Testing checklist
 
 Before release, verify:
 
@@ -77,11 +93,12 @@ Live API behaviour must be tested against the running Flask deployment before it
 
 ---
 
-# Dee Cycles – Backend
+<a id="backend"></a>
+## Dee Cycles – Backend
 
 Python Flask API with SQLite for bicycle repair requests, run in a Docker container. This is an academic coursework prototype: use fictional customer data only.
 
-## Requirements
+### Requirements
 
 - Docker Desktop, running
 - PowerShell (Windows)
@@ -90,7 +107,7 @@ No Python installation is needed: the container includes everything.
 
 All commands in this README are run from the `backend/` folder of the repository.
 
-## Project files
+### Project files
 
 - `Dockerfile` – Linux container (Python 3.12) running the API with Gunicorn on port 5000, as a non-root user.
 - `compose.yaml` – API container with the persistent named volume `dee_cycles_sqlite`.
@@ -100,7 +117,7 @@ All commands in this README are run from the `backend/` folder of the repository
 - `scripts/inspect_database.py` – prints the 20 newest repair rows from a copy of the SQLite database (see "Inspect the database").
 - `.github/workflows/ci.yml` – automatic checks on GitHub (see "Automated check" below).
 
-## Start the API
+### Start the API
 
 ```powershell
 cd backend
@@ -119,7 +136,7 @@ The Dockerfile contains a container health check; `docker compose ps` should rep
 
 If port 5000 is already in use, stop whatever is using it first.
 
-## Create a repair and verify it survives container replacement
+### Create a repair and verify it survives container replacement
 
 ```powershell
 $created = Invoke-RestMethod -Method POST `
@@ -149,7 +166,7 @@ Invoke-RestMethod -Method GET -Headers $headers `
 The final GET should return the same ID with `status` = `In Progress`.
 The file `/app/data/repairs.db` is stored on the Docker named volume, not in the replaceable container.
 
-## Inspect the database (optional)
+### Inspect the database (optional)
 
 The database file lives inside the Docker volume, so copy it out of the running container first, then read it with the script. This needs Python 3.12+ on your computer; the script uses only the standard library, so no `pip install` is required.
 
@@ -161,7 +178,7 @@ python scripts/inspect_database.py
 
 The script reads `data/repairs.db` by default (override with `$env:DATABASE_PATH`) and prints `id, customer_name, bicycle_type, service_type, status, created_at` for the 20 newest requests. The copy is a snapshot: repeat the `docker compose cp` command to refresh it. The `data/` folder is ignored by Git, so the copy is not committed. Use fictional data only and do not publish the output.
 
-## Stop, restart and logs
+### Stop, restart and logs
 
 ```powershell
 docker compose logs api        # view the API log
@@ -172,7 +189,7 @@ docker compose down            # remove the container; data is kept in the volum
 
 **Do not run `docker compose down -v`: this deletes the named SQLite volume and all saved requests.**
 
-## Environment variables
+### Environment variables
 
 | Variable | Where it is set | Value | Purpose |
 | --- | --- | --- | --- |
@@ -182,7 +199,7 @@ docker compose down            # remove the container; data is kept in the volum
 
 Only `STAFF_API_KEY` needs to be set in `.env`; the other two are fixed by the Docker files. The `.env` file must not be committed to GitHub. Do not use `secret123` or any demo key for deployment.
 
-## API endpoints and JSON
+### API endpoints and JSON
 
 | Method | Endpoint | Purpose | Request body | Staff key |
 | --- | --- | --- | --- | --- |
@@ -201,11 +218,11 @@ Staff-only requests require the header `X-Staff-Key` with the configured key.
 - `GET /api/repairs/{id}` returns all stored fields; `GET /api/repairs` returns an array.
 - `PATCH` returns `id`, `message`, `status`. Invalid JSON or values return HTTP 400.
 
-## Automated check (GitHub Actions)
+### Automated check (GitHub Actions)
 
 On every push, `.github/workflows/ci.yml` runs the tests, builds the Docker image, starts the container, checks `/api/health`, creates and reads back a repair request, then replaces the container and confirms the data is still there. A green tick on GitHub means all of these passed. The tests are not inside the image, so they run only in this automated check.
 
-## Notes and limitations
+### Notes and limitations
 
 - Do not commit the database, `.env` file or secret keys to GitHub.
 - The container uses **Gunicorn** (`run:app`), not Flask's development server.
@@ -213,18 +230,18 @@ On every push, `.github/workflows/ci.yml` runs the tests, builds the Docker imag
 - The SQLite volume supports single-VM coursework persistence but is not a backup or a production multi-node database.
 - Protect private endpoints behind proper authentication and HTTPS before any public production use.
 
-## Customer frontend
+### Customer frontend
 
 The customer-facing Dee Cycles website is located in `frontend/`. It provides the responsive repair-request interface and connects to the Flask API through the `/api/repairs` endpoint.
 
-### Frontend files
+#### Frontend files
 
 - `frontend/index.html` - Page structure, navigation, service information and repair request form.
 - `frontend/style.css` - Forest-green and ivory design, responsive layout and accessibility styles.
 - `frontend/script.js` - Validation, mobile navigation, image fallbacks and API submission logic.
 - `frontend/README.md` - Frontend setup, integration and testing notes.
 
-### Frontend features
+#### Frontend features
 
 - Responsive customer website for mobile, tablet and desktop screens.
 - Client-side validation on input and blur.
@@ -247,14 +264,15 @@ Open `http://localhost:8000` in a browser. Live API behaviour must be tested aga
 
 ---
 
-# Google Cloud Infrastructure and Deployment
+<a id="deployment"></a>
+## Google Cloud Infrastructure and Deployment
 
-## Project Overview
+### Project Overview
 This directory contains the infrastructure configuration, 
 deployment scripts and documentation for the cloud-based 
 bicycle repair tracking system.
 
-## Objectives
+### Objectives
 - Provision cloud infrastructure on Google Cloud Platform.
 - Configure a Compute Engine virtual machine.
 - Install Docker and Docker Compose.
@@ -262,7 +280,7 @@ bicycle repair tracking system.
 - Configure network access.
 - Verify successful application deployment.
 
-## Technologies
+### Technologies
 - Google Cloud Platform (GCP)
 - Google Compute Engine
 - Ubuntu Linux
@@ -271,7 +289,7 @@ bicycle repair tracking system.
 - Nginx
 - GitHub
 
-## Deployment Progress
+### Deployment Progress
 - [x] Create individual GitHub branch
 - [x] Create Google Cloud project
 - [x] Configure billing and budget alerts
@@ -286,14 +304,14 @@ bicycle repair tracking system.
 - [x] Verify Nginx reverse proxy routing
 - [x] Complete frontend and end-to-end testing
 - [x] Finalise deployment documentation
-## Google Cloud Project Configuration
+### Google Cloud Project Configuration
 
 - Project name: DBS Bike school project
 - Project ID: dbs-bike-school-project
 - Cloud provider: Google Cloud Platform
 - Deployment model: Infrastructure as a Service (IaaS)
 - Planned compute service: Google Compute Engine
-## Docker Installation Verification
+### Docker Installation Verification
 
 - Docker Engine version: 29.1.3
 - Docker Compose version: 2.40.3
@@ -306,7 +324,7 @@ confirmed that the virtual machine supports containerised
 application deployment and can retrieve images from Docker Hub.
 
 
-## Backend and Reverse Proxy Deployment
+### Backend and Reverse Proxy Deployment
 
 The backend is maintained in the separate `backend`
 Git branch and checked out alongside this repository.
@@ -334,14 +352,14 @@ The API proxy is accessible locally at:
 
 Public HTTPS and multi-VM redundancy remain pending.
 
-## Cloud Storage Backup Configuration
+### Cloud Storage Backup Configuration
 
 - [x] Configure private Cloud Storage backup bucket
 - [x] Verify VM service account can upload to Cloud Storage
 - [x] Integrate scheduled database backups
 - [x] Verify off-site database recovery
 
-## Integrated Frontend and API Preview
+### Integrated Frontend and API Preview
 
 - [x] Deploy static frontend to GCP
 - [x] Configure integrated Nginx preview
@@ -366,12 +384,12 @@ API health URL:
 
 See DEPLOYMENT_STATUS.md for verification results.
 
-## Final Integrated Application Deployment
+### Final Integrated Application Deployment
 
 The Dee Cycles prototype runs on Google Compute Engine
 using Docker, Flask, Nginx and persistent SQLite storage.
 
-### Application Architecture
+#### Application Architecture
 
 Customer browser
     |
@@ -393,7 +411,7 @@ Backend SQLite storage:
 - Persistent volume: backend_dee_cycles_sqlite
 - Container mount: /app/data
 
-### Running Application Containers
+#### Running Application Containers
 
 - dee-cycles-integrated-preview: port 8082
 - dee-cycles-staff-gateway: port 5050
@@ -402,7 +420,7 @@ Backend SQLite storage:
 
 All published ports are bound to 127.0.0.1 on the VM.
 
-### Frontend Deployment Source
+#### Frontend Deployment Source
 
 The final frontend was extracted from the approved
 GitHub main branch into:
@@ -415,7 +433,7 @@ read-only at /usr/share/nginx/html.
 The original frontend checkout is not the active
 deployment source.
 
-### Verified End-to-End Workflow
+#### Verified End-to-End Workflow
 
 The following workflow was completed successfully
 using Google Cloud Shell Web Preview:
@@ -436,7 +454,7 @@ Additional verification:
 - Nginx configuration validation: Successful
 - Final frontend branding: Dee Cycles
 
-### Staff Security
+#### Staff Security
 
 The Flask staff gateway implements session-based
 authentication, password-hash verification,
@@ -450,7 +468,7 @@ Previously verified:
 - Excessive login attempts: HTTP 429
 - Logout invalidates the staff session
 
-### Known Limitations
+#### Known Limitations
 
 This remains a single-VM coursework prototype.
 
@@ -467,12 +485,13 @@ have not been implemented.
 
 ---
 
-# Dee Cycles Staff Management Dashboard
+<a id="staff-dashboard"></a>
+## Dee Cycles Staff Management Dashboard
 
-## Owner
+### Owner
 Person 3 - GCP Deployment and Staff Interface
 
-## Features
+### Features
 - Repair request overview
 - Pending, In Progress and Completed counters
 - Repair search and status filtering
@@ -480,7 +499,7 @@ Person 3 - GCP Deployment and Staff Interface
 - Repair status updates
 - Responsive HTML/CSS interface
 
-## Backend Integration
+### Backend Integration
 The dashboard expects the following protected endpoints:
 
 - GET /staff-api/repairs
@@ -490,7 +509,7 @@ The dashboard expects the following protected endpoints:
 The protected gateway must forward requests to Person 2's
 existing Flask API and attach the X-Staff-Key server-side.
 
-## Security
+### Security
 The dashboard does not store or expose STAFF_API_KEY.
 
 A secure server-side gateway and staff authentication
@@ -499,7 +518,7 @@ must be implemented before live staff operations.
 The dashboard must not be publicly exposed without
 authentication and HTTPS.
 
-## Current Status
+### Current Status
 HTML, CSS and JavaScript implementation prepared.
 
 Gateway integration, authentication, deployment and
@@ -507,16 +526,17 @@ end-to-end testing remain pending.
 
 ---
 
-# Dee Cycles Staff Authentication Gateway
+<a id="staff-gateway"></a>
+## Dee Cycles Staff Authentication Gateway
 
-## Owner
+### Owner
 Person 3 - GCP Deployment and Staff Dashboard
 
-## Overview
+### Overview
 A Flask authentication gateway providing secure staff
 access to the Dee Cycles repair management system.
 
-## Architecture
+### Architecture
 Staff Browser
     |
 Nginx Reverse Proxy
@@ -527,7 +547,7 @@ Flask Backend API
     |
 SQLite Database
 
-## Features
+### Features
 - Staff password authentication
 - Session-based access control
 - CSRF protection for status updates
@@ -535,7 +555,7 @@ SQLite Database
 - Secure server-side API key forwarding
 - Staff logout
 
-## Routes
+### Routes
 - GET /staff/login
 - POST /staff/login
 - GET /staff/
@@ -546,14 +566,14 @@ SQLite Database
 - PATCH /staff-api/repairs/{id}
 - GET /staff-api/health
 
-## Deployment
+### Deployment
 The gateway runs in a separate Docker container
 connected to the backend_default network.
 
 The integrated Nginx preview serves the customer
 website and routes staff requests to the gateway.
 
-## Verified Tests
+### Verified Tests
 - Successful staff login
 - Authenticated repair retrieval
 - Repair status update through browser
@@ -562,7 +582,7 @@ website and routes staff requests to the gateway.
 - Successful logout
 - Access after logout rejected: HTTP 401
 
-## Security
+### Security
 Credentials are stored in a private, Git-ignored
 environment file.
 
@@ -572,16 +592,17 @@ client-side JavaScript.
 Public HTTPS deployment and login rate limiting
 remain outstanding.
 
-## Project Status
+### Project Status
 Working prototype. Not production-ready.
 
 ---
 
-# Dee Cycles – Health Checks and Recovery
+<a id="monitoring"></a>
+## Dee Cycles – Health Checks and Recovery
 
 Shell scripts that monitor the Dee Cycles API, restart it automatically when it stops responding, and keep daily backups of the repair database that can be restored with a single command. They run on the Google Cloud VM `bike-repair-vm` alongside the backend and the gcp-deployment branch.
 
-## Status
+### Status
 
 | Level | Scope | State |
 | --- | --- | --- |
@@ -589,7 +610,7 @@ Shell scripts that monitor the Dee Cycles API, restart it automatically when it 
 | 2 | Automatic restart, daily backup and guarded restore | Implemented; backup, off-site upload and failed-upload handling verified on the VM (7 Dec 2026) |
 | VM verification | Automatic recovery, isolated restore and scheduled backup on `bike-repair-vm` | Pending joint test with Person 3 |
 
-## How it works
+### How it works
 
 ```
 cron (every 5 min) ──> auto-heal.sh ──> health-check.sh ──┬─> API directly      127.0.0.1:5000/api/health
@@ -603,7 +624,7 @@ cron (daily 02:00, VM time) ──> backup.sh ──┬─> /opt/dee-backups/rep
 
 Checking through Nginx as well as directly shows which layer has failed: if the proxy stops, the API can still report itself healthy while users receive an error.
 
-## Requirements
+### Requirements
 
 - The backend and Nginx proxy running on the VM (see the `backend` and `feature/gcp-deployment` branches)
 - SSH access to the VM with `sudo`
@@ -612,7 +633,7 @@ Checking through Nginx as well as directly shows which layer has failed: if the 
 
 `schedule.sh` checks these prerequisites before installing anything.
 
-## Project files
+### Project files
 
 All scripts are in the `health-log/` folder.
 
@@ -625,7 +646,7 @@ All scripts are in the `health-log/` folder.
 
 `auto-heal.sh` and `restore.sh` call `health-check.sh` and `backup.sh` by name, so these file names must not change. The scripts locate each other through their own folder, so `health-log/` can be placed anywhere on the VM.
 
-## Installation
+### Installation
 
 ```bash
 git clone --branch redundancy https://github.com/bmgcloudapplicationmanagement/main.git ~/redundancy
@@ -633,7 +654,7 @@ cd ~/redundancy/health-log
 chmod +x *.sh
 ```
 
-## Level 1: health check
+### Level 1: health check
 
 ```bash
 ./check.sh
@@ -648,7 +669,7 @@ To run the check every 5 minutes and record the results in `~/health.log`:
 crontab -l
 ```
 
-## Level 2: automatic recovery and backups
+### Level 2: automatic recovery and backups
 
 ```bash
 sudo ./schedule.sh
@@ -658,7 +679,7 @@ Expected output: `Installed. Cron uses the VM's timezone: …`, then `PASS  API 
 
 From this point `auto-heal.sh` runs every 5 minutes and `backup.sh` runs daily at 02:00 VM time. Level 2 supersedes the Level 1 schedule, which can then be removed with `crontab -e`.
 
-### Verify self-healing
+#### Verify self-healing
 
 ```bash
 sudo docker stop dee-cycles-proxy
@@ -668,7 +689,7 @@ sudo tail /var/log/dee-health.log
 
 The log should record `FAILED` (naming `API through Nginx`), then `Restarting proxy container (dee-cycles-proxy)`, then `RECOVERED after restarting the proxy`. Only the proxy is restarted, because the API still answers directly. `STILL FAILING after recovery attempt` or an `ERROR` line indicates a fault that requires manual investigation.
 
-### Back up and restore
+#### Back up and restore
 
 ```bash
 sudo ./backup.sh                 # take a backup now
@@ -691,7 +712,7 @@ sudo ./restore.sh /opt/dee-backups/repairs-YYYYMMDD-HHMMSS.db --yes    # live re
 
 > **Warning:** a live restore (`--yes`) replaces all current repair requests with the contents of the backup. Requests created after that backup are lost, except in the safety copy taken immediately before the restore. Only run it once the team has agreed and a verified safety copy exists.
 
-## Files created on the VM
+### Files created on the VM
 
 | Path | Created by | Contents |
 | --- | --- | --- |
@@ -704,7 +725,7 @@ sudo ./restore.sh /opt/dee-backups/repairs-YYYYMMDD-HHMMSS.db --yes    # live re
 
 Apart from the off-site copies, these files remain on the VM. Backups contain customer data and must never be committed to GitHub; `.db` files are already excluded by the backend's `.gitignore`.
 
-## Configuration
+### Configuration
 
 | Setting | Location | Value | Purpose |
 | --- | --- | --- | --- |
@@ -720,7 +741,7 @@ Apart from the off-site copies, these files remain on the VM. Backups contain cu
 
 Update these files if ports or container names change on the VM.
 
-## Recovery objectives
+### Recovery objectives
 
 These are design objectives, not yet measured. They will be confirmed or revised by a recovery test on `bike-repair-vm`.
 
@@ -731,7 +752,7 @@ These are design objectives, not yet measured. They will be confirmed or revised
 
 A proxy or API failure test measures recovery from a service interruption on the VM. It does not demonstrate recovery from the loss of the whole VM.
 
-## Testing
+### Testing
 
 | Test | Result |
 | --- | --- |
@@ -748,7 +769,7 @@ A proxy or API failure test measures recovery from a service interruption on the
 | `bike-repair-vm`: `restore.sh --test` on a real backup | Pending (joint test) |
 | `bike-repair-vm`: scheduled 02:00 backup recorded in `/var/log/dee-backup.log` | Pending (joint test) |
 
-## Limitations and next steps
+### Limitations and next steps
 
 | Limitation | Recommended next step |
 | --- | --- |
