@@ -1,4 +1,4 @@
-# Dee Cycles: Project README
+# Dee Cycles: Redundancy README
 
 Bicycle repair request system built for Cloud Application Management. This is an academic coursework prototype; use fictional customer data only.
 
