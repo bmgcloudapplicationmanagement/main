@@ -133,3 +133,35 @@ On every push, `.github/workflows/ci.yml` runs the tests, builds the Docker imag
 - The port is published on `127.0.0.1` only, so the API is reachable from the machine running Docker. Put a reverse proxy with HTTPS in front before exposing it publicly.
 - The SQLite volume supports single-VM coursework persistence but is not a backup or a production multi-node database.
 - Protect private endpoints behind proper authentication and HTTPS before any public production use.
+
+## Customer frontend
+
+The customer-facing Dee Cycles website is located in `frontend/`. It provides the responsive repair-request interface and connects to the Flask API through the `/api/repairs` endpoint.
+
+### Frontend files
+
+- `frontend/index.html` - Page structure, navigation, service information and repair request form.
+- `frontend/style.css` - Forest-green and ivory design, responsive layout and accessibility styles.
+- `frontend/script.js` - Validation, mobile navigation, image fallbacks and API submission logic.
+- `frontend/README.md` - Frontend setup, integration and testing notes.
+
+### Frontend features
+
+- Responsive customer website for mobile, tablet and desktop screens.
+- Client-side validation on input and blur.
+- Field-level validation feedback and keyboard accessibility.
+- Duplicate-submission protection and a ten-second request timeout.
+- Network, HTTP and invalid-JSON error handling.
+- Success confirmation only after HTTP 201 from the backend.
+- Display of the returned repair reference number.
+- Mobile navigation and external image fallback handling.
+
+The frontend submits exactly five backend-supported JSON fields: `customer_name`, `email`, `bicycle_type`, `service_type` and `description`. Accepted service values are `Basic`, `Standard`, `Deluxe` and `Other`.
+
+To preview the static frontend locally from the project root:
+
+```powershell
+python -m http.server 8000 --directory frontend
+```
+
+Open `http://localhost:8000` in a browser. Live API behaviour must be tested against the running Flask deployment before being described as live integration testing. See [`frontend/README.md`](frontend/README.md) for the complete frontend checklist.
