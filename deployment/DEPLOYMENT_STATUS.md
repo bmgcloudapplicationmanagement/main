@@ -235,11 +235,104 @@ remained running and both API health checks passed.
 - [x] Test automatic proxy recovery
 - [x] Test isolated local database restore
 - [x] Test isolated Cloud Storage database restore
-- [ ] Verify first unattended 02:00 UTC backup
-- [ ] Complete final customer frontend integration tests
-- [ ] Complete staff dashboard and authentication
+- [x] Verify first unattended 02:00 UTC backup
+- [x] Complete final customer frontend integration tests
+- [x] Complete staff dashboard and authentication
 
 Person 3 owns the GCP infrastructure and deployment.
 Person 4 owns the redundancy scripts and recovery automation.
 These results document their integration on the deployed VM.
 
+
+---
+
+## Final Integration Verification - 12 December 2026
+
+### Final Customer Frontend
+
+The latest approved frontend was extracted from
+GitHub main and deployed on the GCP VM.
+
+Active deployment directory:
+~/dee-cycles/final-release/frontend
+
+The integrated preview container serves this
+directory through localhost port 8082.
+
+Verified:
+- Nginx syntax validation passed
+- Customer website returned HTTP 200
+- JavaScript returned HTTP 200
+- CSS returned HTTP 200
+- Backend API health returned HTTP 200
+- Staff login returned HTTP 200
+- Unauthenticated staff API returned HTTP 401
+- Public-facing branding displayed Dee Cycles
+
+### Browser-Based End-to-End Test
+
+Using Google Cloud Shell Web Preview, the group
+successfully verified:
+
+1. Customer repair request submission
+2. Backend storage of the new repair
+3. Staff authentication
+4. Retrieval of the newly submitted repair
+5. Status change from Pending to In Progress
+6. Persistence of the updated status after refresh
+7. Staff logout and protected-access enforcement
+
+Result: PASSED.
+
+### Running Containers
+
+- dee-cycles-integrated-preview
+- dee-cycles-staff-gateway
+- dee-cycles-proxy
+- backend-api-1
+
+Backend health status: Healthy.
+
+Database persistence:
+backend_dee_cycles_sqlite mounted at /app/data.
+
+### Staff Security Verification
+
+- Session-based staff login: PASSED
+- Staff logout: PASSED
+- Backend API-key isolation: VERIFIED
+- CSRF enforcement: HTTP 403 without token
+- Authenticated repair status update: HTTP 200
+- Login rate limiting: HTTP 429 under excessive requests
+
+### First Unattended Backup - 9 December 2026
+
+The scheduled 02:00 UTC database backup executed
+successfully without manual intervention.
+
+- Start: 02:00:01 UTC
+- Completion: 02:00:10 UTC
+- Records backed up: 1
+- Local backup: Successful
+- Google Cloud Storage upload: Successful
+
+Backup object:
+gs://dbs-bike-school-project-backups/bike-repair-vm/repairs-20261209-020001.db
+
+An isolated restoration verified:
+- SQLite integrity: OK
+- Records restored: 1
+- Live database unaffected
+
+Result: PASSED.
+
+### Remaining Production Limitations
+
+- Public HTTPS and secure cookies
+- Full-VM failover or multi-region availability
+- Final production privacy and retention policy
+- Additional operational monitoring and hardening
+
+The tested deployment demonstrates the coursework
+prototype requirements. It is not a production-ready
+public service.

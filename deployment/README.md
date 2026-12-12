@@ -32,11 +32,11 @@ bicycle repair tracking system.
 - [x] Deploy test application
 - [x] Deploy backend API
 - [x] Configure internal Nginx reverse proxy
-- [ ] Deploy frontend
+- [x] Deploy frontend
 - [x] Complete backend API and persistence tests
 - [x] Verify Nginx reverse proxy routing
-- [ ] Complete frontend and end-to-end testing
-- [ ] Finalise deployment documentation
+- [x] Complete frontend and end-to-end testing
+- [x] Finalise deployment documentation
 ## Google Cloud Project Configuration
 
 - Project name: DBS Bike school project
@@ -98,9 +98,9 @@ Public HTTPS and multi-VM redundancy remain pending.
 - [x] Configure integrated Nginx preview
 - [x] Verify frontend returns HTTP 200
 - [x] Verify API health through integrated Nginx
-- [ ] Verify customer form submissions end to end
-- [ ] Build staff management dashboard
-- [ ] Implement secure staff authentication
+- [x] Verify customer form submissions end to end
+- [x] Build staff management dashboard
+- [x] Implement secure staff authentication
 - [ ] Configure public HTTPS
 
 Configuration:
@@ -116,3 +116,102 @@ API health URL:
 `http://127.0.0.1:8082/api/health`
 
 See DEPLOYMENT_STATUS.md for verification results.
+
+## Final Integrated Application Deployment
+
+The Dee Cycles prototype runs on Google Compute Engine
+using Docker, Flask, Nginx and persistent SQLite storage.
+
+### Application Architecture
+
+Customer browser
+    |
+    v
+Nginx integrated preview (127.0.0.1:8082)
+    |
+    +-- /           -> Dee Cycles customer frontend
+    |
+    +-- /api/       -> Flask backend (Docker service api:5000)
+    |
+    +-- /staff/     -> Staff dashboard via authentication gateway
+    |
+    +-- /staff-api/ -> Authenticated staff API gateway
+    |
+    +-- /staff/login -> Staff authentication gateway
+
+Backend SQLite storage:
+- Docker Compose project: backend
+- Persistent volume: backend_dee_cycles_sqlite
+- Container mount: /app/data
+
+### Running Application Containers
+
+- dee-cycles-integrated-preview: port 8082
+- dee-cycles-staff-gateway: port 5050
+- dee-cycles-proxy: port 8080
+- backend-api-1: port 5000
+
+All published ports are bound to 127.0.0.1 on the VM.
+
+### Frontend Deployment Source
+
+The final frontend was extracted from the approved
+GitHub main branch into:
+
+~/dee-cycles/final-release/frontend
+
+The integrated Nginx preview mounts this directory
+read-only at /usr/share/nginx/html.
+
+The original frontend checkout is not the active
+deployment source.
+
+### Verified End-to-End Workflow
+
+The following workflow was completed successfully
+using Google Cloud Shell Web Preview:
+
+1. Open the Dee Cycles customer website.
+2. Submit a fictional repair request.
+3. Authenticate through the staff login.
+4. Locate the submitted repair in the dashboard.
+5. Update its status from Pending to In Progress.
+6. Refresh and verify that the update persists.
+7. Log out and confirm that protected access ends.
+
+Additional verification:
+- Customer website: HTTP 200
+- Backend health endpoint: HTTP 200
+- Staff login: HTTP 200
+- Unauthenticated staff API: HTTP 401
+- Nginx configuration validation: Successful
+- Final frontend branding: Dee Cycles
+
+### Staff Security
+
+The Flask staff gateway implements session-based
+authentication, password-hash verification,
+server-side backend API-key forwarding and CSRF
+protection for state-changing requests.
+
+Nginx rate limiting is configured for /staff/login.
+
+Previously verified:
+- Missing CSRF token: HTTP 403
+- Excessive login attempts: HTTP 429
+- Logout invalidates the staff session
+
+### Known Limitations
+
+This remains a single-VM coursework prototype.
+
+Public HTTPS is not configured. Secure-cookie
+enforcement must be enabled before public deployment.
+
+The prototype does not implement cloud payment
+processing or automated customer notifications.
+Workshop staff can continue to use telephone calls
+and business-approved cash or transfer payments.
+
+Full-VM failover and regional disaster recovery
+have not been implemented.
